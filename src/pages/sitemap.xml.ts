@@ -10,6 +10,7 @@ export const GET: APIRoute = async ({ site }) => {
     '/projects/',
     '/writing/',
     '/dead-drop/',
+    '/numbers/',
     '/clawds-fable/',
     ...projects.map(p => `/projects/${p.id}/`),
     ...posts.map(p => `/writing/${p.id}/`),

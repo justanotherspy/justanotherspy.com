@@ -30,6 +30,12 @@ export const getStaticPaths: GetStaticPaths = async () => {
       title: 'dead drop',
       subtitle: 'Leave a message. It goes straight to a private channel.',
     },
+    {
+      card: 'numbers',
+      eyebrow: 'shortwave · 4500 to 5500 khz',
+      title: 'numbers station',
+      subtitle: 'Tune in, copy down the digits, and send a message of your own under a real one-time pad.',
+    },
   ];
   const projects = (await getCollection('projects')).map(p => ({
     card: `project-${p.id}`,
