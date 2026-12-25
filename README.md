@@ -21,6 +21,7 @@ Personal portfolio site. Built with [Astro](https://astro.build) on bun.
 │   ├── fonts/*.woff2             # DM Serif Display + IBM Plex Mono (OFL)
 │   ├── favicon.svg, *.png, .ico  # the "js" mark
 │   ├── clawds-fable/index.html   # Clawd's Fable, the build day game (self-contained HTML)
+│   ├── numbers/voice.wav         # spoken digits for the numbers station (generated)
 │   └── talks/*.pdf               # talk slides, copied from justanotherspy/talks
 └── src/
     ├── og/
@@ -32,9 +33,11 @@ Personal portfolio site. Built with [Astro](https://astro.build) on bun.
     │   └── writing/*.md          # posts (frontmatter + body)
     ├── lib/
     │   ├── latest-release.ts     # build-time GitHub latest-release lookup
-    │   └── post-date.ts          # date label for writing rows and post pages
+    │   ├── post-date.ts          # date label for writing rows and post pages
+    │   └── numbers/              # the numbers station: cipher, stations, sound, waterfall
     ├── styles/
-    │   └── global.css            # all design tokens + component classes
+    │   ├── global.css            # all design tokens + component classes
+    │   └── numbers.css           # classes only the numbers station uses
     ├── layouts/
     │   └── BaseLayout.astro      # html/head, fonts, theme bootstrap, nav, footer
     ├── components/
@@ -52,6 +55,7 @@ Personal portfolio site. Built with [Astro](https://astro.build) on bun.
         ├── writing/index.astro   # all posts, newest first
         ├── writing/[slug].astro  # one post
         ├── dead-drop.astro       # anonymous message form (client POST to external API)
+        ├── numbers.astro         # the numbers station (runs entirely in the browser)
         ├── 404.astro             # not-found page (GitHub Pages serves 404.html)
         ├── og/[card].png.ts      # one 1200x630 social preview PNG per page
         └── sitemap.xml.ts        # hand-rolled sitemap endpoint (no integration dep)
@@ -67,6 +71,7 @@ Personal portfolio site. Built with [Astro](https://astro.build) on bun.
 | `/writing`         | `src/pages/writing/index.astro`                           |
 | `/writing/<slug>`  | `src/pages/writing/[slug].astro` ← `writing` collection   |
 | `/dead-drop`       | `src/pages/dead-drop.astro`                               |
+| `/numbers`         | `src/pages/numbers.astro` + `src/lib/numbers/`            |
 | `/clawds-fable`    | `public/clawds-fable/index.html` (static, copied verbatim) |
 | `/talks/<file>.pdf` | `public/talks/*.pdf` (talk slides, copied verbatim)       |
 | `/og/<card>.png`   | `src/pages/og/[card].png.ts` (social preview images)      |
@@ -108,6 +113,28 @@ client-side to an external API (built separately) whose URL is read from the
 Set it for production, or point it at a mock echo for local testing. Nothing the visitor
 types is reflected back into the page; success is just a confirmation popup. See
 `design/dead-drop-design.md` (page) and `design/dead-drop-api.md` (API contract).
+
+## Numbers station
+
+`/numbers` is a shortwave receiver in the browser, linked from the footer as
+`4780 kHz`. Dragging the dial finds stations named after the tools; what they
+send is copied down as it is heard, and a one-time pad turns it into text. A
+fifth station comes up once the other four have been read. Visitors can also
+encipher a message of their own and share it as a link plus a separate pad.
+
+- `src/lib/numbers/cipher.ts` is the cryptography: a straddling checkerboard and
+  a one-time pad (addition mod 10), with pads from `crypto.getRandomValues`.
+  Pure functions, no DOM. `decoyPad` works out the pad that makes a broadcast
+  already sent read as something else.
+- `stations.ts` holds each station's message, frequency and timeline of sounds.
+  The sound (`receiver.ts`), the picture (`waterfall.ts`) and the copy sheet all
+  read that one timeline, so they can't disagree.
+- `voice.sh` regenerates `public/numbers/voice.wav` and `voice.ts` with
+  espeak-ng and ffmpeg. Everything else you hear is made with Web Audio.
+- Nothing is sent anywhere. A shared broadcast sits after the `#` in the link,
+  and progress is kept in `localStorage` under `numbers`.
+- Its classes are in `src/styles/numbers.css`, not `global.css`, which stays
+  identical to the design system's bundle.
 
 ## Content collections
 

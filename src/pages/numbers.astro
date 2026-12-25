@@ -1,0 +1,668 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/numbers.css';
+import { CHECKERBOARD } from '../lib/numbers/cipher';
+
+const MAX_MESSAGE = 120;
+---
+<BaseLayout
+  title="numbers station"
+  description="A shortwave radio in the browser. Tune in, copy down the digits, and send a message of your own under a real one-time pad."
+  ogCard="numbers"
+>
+  <div class="label" style="margin-bottom: 14px;">/ SHORTWAVE · 4500 TO 5500 KHZ /</div>
+  <h1 class="page-title">numbers station</h1>
+  <p class="lede" style="margin-top: 14px;">
+    For decades, voices on shortwave have read out strings of digits to nobody in particular.
+    Anyone can listen. Only whoever holds the right pad can read them.
+    Switch on, then drag the dial.
+  </p>
+
+  <div class="ns" data-ns data-voice="/numbers/voice.wav">
+    <section class="rx" data-rx aria-label="receiver">
+      <div class="rx-bar">
+        <span class="rx-lamp" aria-hidden="true"></span>
+        <span>receiver</span>
+        <span class="rx-status" data-status role="status">switched off</span>
+      </div>
+      <div class="rx-head">
+        <div><span class="rx-freq" data-freq>4700</span><span class="rx-unit">kHz</span></div>
+        <div class="rx-meter" data-meter aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => <i style={`--n:${i}`}></i>)}
+        </div>
+      </div>
+      <div class="rx-keys">
+        <button type="button" class="ns-btn" data-seek="-1">◂ seek</button>
+        <button type="button" class="btn-primary" data-power aria-pressed="false">switch on</button>
+        <button type="button" class="ns-btn" data-seek="1">seek ▸</button>
+      </div>
+      <div
+        class="rx-tune"
+        data-tune
+        tabindex="0"
+        role="slider"
+        aria-label="frequency"
+        aria-valuemin="4500"
+        aria-valuemax="5500"
+        aria-valuenow="4700"
+      >
+        <canvas class="rx-fall" data-fall></canvas>
+        <canvas class="rx-scale" data-scale></canvas>
+      </div>
+      <p class="ns-error rx-error is-hidden" data-link-error role="alert"></p>
+    </section>
+
+    <section class="ns-section" style="margin-top: var(--sp-6);">
+      <div class="sheet" data-sheet>
+        <div class="sheet-hdr"><span data-sheet-name>copy sheet</span><span data-sheet-count></span></div>
+        <div class="sheet-body">
+          <p class="ns-note" data-sheet-empty>Nothing copied yet. Stop on a red trace and whatever it sends is written down here.</p>
+          <div class="sheet-groups is-hidden" data-sheet-groups aria-hidden="true"></div>
+          <p class="sr-only" data-sheet-text></p>
+          <div class="sheet-out is-hidden" data-out tabindex="-1" aria-live="polite"></div>
+          <div class="dd-field is-hidden" data-pad-field>
+            <label class="dd-label" for="ns-pad">the pad</label>
+            <textarea id="ns-pad" class="dd-textarea" rows="3" spellcheck="false" autocomplete="off" inputmode="numeric" placeholder="Paste the digits you were given."></textarea>
+          </div>
+          <p class="ns-error is-hidden" data-sheet-error role="alert"></p>
+          <div class="ns-actions is-hidden" data-sheet-actions>
+            <button type="button" class="btn-primary" data-apply>use the pad</button>
+            <button type="button" class="ns-btn" data-skip>copy the rest for me</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ns-section">
+      <div class="row-between">
+        <h2 class="section"><span class="sec-num">01</span>station log</h2>
+        <span class="stamp is-hidden" data-stamp>Cleared</span>
+      </div>
+      <ul class="log" data-log></ul>
+    </section>
+
+    <section class="ns-section" id="send">
+      <h2 class="section"><span class="sec-num">02</span>send your own</h2>
+      <p class="ns-note">
+        Your message is enciphered here, in this browser, with a pad made for it and used once.
+        You get a link to the broadcast and the pad that reads it. Send them by different routes.
+      </p>
+      <form class="dd-form" style="margin-top: 0;" data-send novalidate>
+        <div class="dd-field">
+          <label class="dd-label" for="ns-message">message</label>
+          <textarea id="ns-message" class="dd-textarea" spellcheck="false" autocomplete="off" maxlength={MAX_MESSAGE} placeholder="Same bench, noon. Bring the good coffee."></textarea>
+          <span class="dd-count" data-count>0 / {MAX_MESSAGE}</span>
+        </div>
+        <p class="ns-error is-hidden" data-send-error role="alert"></p>
+        <div class="dd-actions"><button type="submit" class="btn-primary">encipher it</button></div>
+      </form>
+
+      <div class="stack-4 is-hidden" data-sent tabindex="-1" role="group" aria-label="your broadcast and its pad">
+        <div class="ns-out">
+          <div class="ns-out-hdr"><span>the broadcast · anyone may see it</span><button type="button" class="ns-btn is-small" data-copy="link" aria-label="copy the link">copy</button></div>
+          <div class="ns-out-val" data-val="link"></div>
+        </div>
+        <div class="ns-out">
+          <div class="ns-out-hdr"><span>the pad · for one person</span><button type="button" class="ns-btn is-small" data-copy="pad" aria-label="copy the pad">copy</button></div>
+          <div class="ns-out-val" data-val="pad"></div>
+        </div>
+        <div class="ns-actions"><button type="button" class="ns-btn" data-play>hear it on the air</button></div>
+
+        <h3 class="sub">if somebody makes you hand over the pad</h3>
+        <p class="ns-note">
+          Give them a different one. Write something harmless, about as long as the real thing, and this works out the pad
+          that turns the same broadcast into it. Neither pad looks more real than the other.
+        </p>
+        <form class="dd-form" style="margin-top: 0;" data-decoy novalidate>
+          <div class="dd-field">
+            <label class="dd-label" for="ns-decoy">what it should say instead</label>
+            <input id="ns-decoy" class="dd-input" type="text" spellcheck="false" maxlength={MAX_MESSAGE} autocomplete="off" placeholder="Out of milk again." />
+          </div>
+          <p class="ns-error is-hidden" data-decoy-error role="alert"></p>
+          <div class="dd-actions"><button type="submit" class="ns-btn">make the other pad</button></div>
+        </form>
+        <div class="ns-out is-hidden" data-decoy-out tabindex="-1" role="group" aria-label="the other pad">
+          <div class="ns-out-hdr"><span>the other pad · for anyone who asks</span><button type="button" class="ns-btn is-small" data-copy="decoy" aria-label="copy the other pad">copy</button></div>
+          <div class="ns-out-val" data-val="decoy"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ns-section">
+      <h2 class="section"><span class="sec-num">03</span>somebody sent you one</h2>
+      <p class="ns-note">Open their link and the receiver tunes itself. Or paste the link here.</p>
+      <form class="dd-form" style="margin-top: 0;" data-receive novalidate>
+        <div class="dd-field">
+          <label class="dd-label" for="ns-link">the link</label>
+          <input id="ns-link" class="dd-input" type="text" autocomplete="off" spellcheck="false" placeholder="https://justanotherspy.com/numbers/#tx=…" />
+        </div>
+        <p class="ns-error is-hidden" data-receive-error role="alert"></p>
+        <div class="dd-actions"><button type="submit" class="ns-btn">tune to it</button></div>
+      </form>
+    </section>
+
+    <section class="ns-section">
+      <h2 class="section"><span class="sec-num">04</span>how it works</h2>
+      <div class="split-prose">
+        <p>
+          The table turns letters into digits. Six of the commonest symbols take one digit, everything else takes two: the row, then the column.
+          Two spaces mark the end, and random digits fill the last block. Each digit then has one digit of the pad added to it, and tens are thrown away, so 7 and 5 make 2.
+          The person at the other end takes the pad away again.
+        </p>
+      </div>
+      <table class="board">
+        <caption class="sr-only">The checkerboard that turns letters into digits</caption>
+        <thead><tr><td></td>{Array.from({ length: 10 }, (_, i) => <th scope="col">{i}</th>)}</tr></thead>
+        <tbody>
+          {CHECKERBOARD.map((r) => (
+            <tr><th scope="row">{r.row}</th>{r.cells.map((c) => <td class:list={[c === ' ' && 'is-space']}>{c === ' ' ? 'space' : c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="split-prose">
+        <p>
+          If the pad is random, as long as the message, kept secret and never used twice, no amount of computing gets the message back.
+          Every other message that fits is an equally good answer, and the pad above is how you prove it.
+          The pads here come from your browser&rsquo;s own random generator, which is good but not a pair of dice.
+          What it does give away is roughly how long the message was. It also can&rsquo;t tell you whether somebody changed a digit on the way.
+        </p>
+        <p>
+          The link keeps the broadcast after the <code class="inline">#</code>, a part browsers don&rsquo;t send to the server, and nothing you type here leaves the page.
+          The stations above are not so careful: their messages sit in this page&rsquo;s source, so anyone who looks there needs no pad.
+          Real agents have been caught much the same way. Nobody broke the cipher. Somebody searched the flat.
+        </p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    BLOCK, GROUP, MAX_DIGITS, decode, decodeLetters, decoyPad, decrypt, encode, encrypt,
+    fromFragment, inGroups, normalise, parseDigits, randomPad, toFragment,
+  } from '../lib/numbers/cipher';
+  import { LOCK, Receiver, clock, fade, strength } from '../lib/numbers/receiver';
+  import { BAND, freeFrequency, guestStation, houseStations, soundAt, soundsBetween, type Station } from '../lib/numbers/stations';
+  import { PX_PER_KHZ, ROW_TIME, Waterfall, sweepAt } from '../lib/numbers/waterfall';
+
+  const root = document.querySelector<HTMLElement>('[data-ns]');
+  if (root) {
+    const $ = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const show = (el: Element, yes: boolean) => el.classList.toggle('is-hidden', !yes);
+    const make = (tag: string, cls: string, text = '') => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      el.textContent = text;
+      return el;
+    };
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // ── Progress, kept in this browser only ──
+    const KEY = 'numbers';
+    const saved: { found: string[]; read: Record<string, string> } = { found: [], read: {} };
+    try {
+      const old = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      if (Array.isArray(old.found)) saved.found = old.found.filter((x: unknown) => typeof x === 'string');
+      for (const [k, v] of Object.entries(old.read ?? {})) if (typeof v === 'string') saved.read[k] = v;
+    } catch {}
+    const save = () => {
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
+    };
+
+    const stations = houseStations();
+    const OPENERS = stations.filter((s) => s.kind !== 'noise' && !s.hidden).map((s) => s.id);
+    const fifth = stations.find((s) => s.id === 'fifth')!;
+    const syncFifth = () => { fifth.hidden = !OPENERS.every((id) => id in saved.read); };
+    syncFifth();
+    const onAir = () => stations.filter((s) => !s.hidden);
+    const isFound = (s: Station) => saved.found.includes(s.id);
+
+    // ── Tuning ──
+    const receiver = new Receiver(root.dataset.voice!);
+    const fall = new Waterfall($<HTMLCanvasElement>('fall'), $<HTMLCanvasElement>('scale'));
+    const rx = $('rx');
+    const tune = $('tune');
+    const freq = $('freq');
+    const status = $('status');
+    const power = $<HTMLButtonElement>('power');
+    const lamps = [...$('meter').children];
+    const clamp = (k: number) => Math.min(BAND.to, Math.max(BAND.from, k));
+    let khz = 4700;
+    let glide: { from: number; to: number; start: number; dur: number } | null = null;
+    let locked: Station | null = null;
+
+    const nearest = (k: number) =>
+      onAir().reduce<Station | null>((a, s) => (!a || Math.abs(s.khz - k) < Math.abs(a.khz - k) ? s : a), null);
+
+    const tuneTo = (to: number, dur = 0.9) => {
+      if (calm.matches) { khz = clamp(to); glide = null; return; }
+      glide = { from: khz, to: clamp(to), start: clock(), dur };
+    };
+
+    /** The fall stands still under reduced motion, so draw it afresh when a station joins. */
+    const redraw = () => { if (calm.matches) fall.backfill(clock(), onAir()); };
+
+    const seek = (dir: number) => {
+      const from = glide?.to ?? khz;
+      const next = onAir().filter((s) => (s.khz - from) * dir > LOCK).sort((a, b) => (a.khz - b.khz) * dir)[0];
+      const wrap = onAir().sort((a, b) => (a.khz - b.khz) * dir)[0];
+      tuneTo((next ?? wrap).khz, next ? 0.9 : 1.6);
+    };
+
+    let drag: { id: number; x: number; khz: number; last: number; lastAt: number; speed: number } | null = null;
+    tune.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || drag) return;
+      tune.setPointerCapture(e.pointerId);
+      glide = null;
+      drag = { id: e.pointerId, x: e.clientX, khz, last: e.clientX, lastAt: e.timeStamp, speed: 0 };
+    });
+    tune.addEventListener('pointermove', (e) => {
+      if (drag?.id !== e.pointerId) return;
+      khz = clamp(drag.khz - (e.clientX - drag.x) / PX_PER_KHZ);
+      const dt = Math.max(1, e.timeStamp - drag.lastAt);
+      drag.speed = drag.speed * 0.6 + ((e.clientX - drag.last) / dt) * 0.4;
+      drag.last = e.clientX;
+      drag.lastAt = e.timeStamp;
+    });
+    const drop = (e: PointerEvent) => {
+      if (drag?.id !== e.pointerId) return;
+      const speed = e.timeStamp - drag.lastAt > 80 ? 0 : drag.speed;
+      drag = null;
+      // Let it run on a little, then settle on a station if one is close.
+      const rest = khz - (speed * 260) / PX_PER_KHZ;
+      const s = nearest(rest);
+      if (s && Math.abs(s.khz - rest) < 9) tuneTo(s.khz, 0.45);
+      else if (Math.abs(speed) > 0.05) tuneTo(Math.round(rest), 0.6);
+      else khz = Math.round(khz);
+    };
+    tune.addEventListener('pointerup', drop);
+    tune.addEventListener('pointercancel', drop);
+    tune.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      glide = null;
+      khz = clamp(khz + e.deltaX / PX_PER_KHZ / 2);
+    }, { passive: false });
+    tune.addEventListener('keydown', (e) => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -25, PageUp: 25 }[e.key];
+      if (step) { glide = null; khz = clamp(Math.round(khz) + step); }
+      else if (e.key === 'Home') tuneTo(BAND.from);
+      else if (e.key === 'End') tuneTo(BAND.to);
+      else return;
+      e.preventDefault();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-seek]').forEach((b) =>
+      b.addEventListener('click', () => { if (!receiver.on) switchTo(true); seek(Number(b.dataset.seek)); }));
+
+    const switchTo = (on: boolean) => {
+      if (on) void receiver.start();
+      else receiver.stop();
+      rx.classList.toggle('is-on', on);
+      power.textContent = on ? 'switch off' : 'switch on';
+      power.setAttribute('aria-pressed', String(on));
+    };
+    power.addEventListener('click', () => switchTo(!receiver.on));
+    // Hidden tabs get few ticks, so take one now that plans further ahead.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) tick(); else receiver.wake(); });
+    // A call or an alarm can stop the sound without a word. Touching the set brings it back.
+    rx.addEventListener('pointerdown', () => receiver.wake());
+    void receiver.load();
+
+    // ── Copy sheet ──
+    const sheetName = $('sheet-name');
+    const sheetCount = $('sheet-count');
+    const groups = $('sheet-groups');
+    // The grid is for the eye. This says the same thing to a screen reader.
+    const sheetText = $('sheet-text');
+    const actions = $('sheet-actions');
+    const apply = $<HTMLButtonElement>('apply');
+    const skip = $<HTMLButtonElement>('skip');
+    const padField = $('pad-field');
+    const padInput = padField.querySelector('textarea')!;
+    const sheetError = $('sheet-error');
+    const out = $('out');
+    let active: Station | null = null;
+    let cells: HTMLElement[] = [];
+    let working = 0;
+
+    const count = () => {
+      if (!active) return;
+      const want = active.symbols.filter((s) => s !== ' ').length;
+      const got = active.heard.filter((h, i) => h && active!.symbols[i] !== ' ').length;
+      sheetCount.textContent = `${got} / ${want} ${active.kind === 'clear' ? 'letters' : 'digits'}`;
+      const all = got === want;
+      show(skip, !all);
+      show(apply, active.kind === 'cipher');
+      apply.disabled = !all;
+      show(actions, !(all && active.kind === 'clear') && out.classList.contains('is-hidden'));
+      sheetText.textContent = !all ? '' : active.kind === 'clear' ? 'copied in clear.' : `copied: ${inGroups(active.digits)}`;
+      if (all && active.kind === 'clear') reveal(active, active.symbols.join(''));
+    };
+
+    const cell = (i: number, line: string) => cells[i]?.querySelector<HTMLElement>(`.${line}`);
+    const mark = (s: Station, i: number) => {
+      if (s.heard[i]) return;
+      s.heard[i] = true;
+      if (s !== active) return;
+      const c = cell(i, 'c');
+      if (c) { c.textContent = s.symbols[i]; c.classList.remove('is-blank'); }
+      count();
+    };
+
+    const openSheet = (s: Station) => {
+      if (s === active) return;
+      active = s;
+      working++;
+      sheetName.textContent = `${s.khz} kHz · ${s.name}`;
+      show($('sheet-empty'), false);
+      show(groups, true);
+      show(out, false);
+      show(sheetError, false);
+      show(padField, s.id === 'guest');
+      apply.textContent = 'use the pad';
+      out.replaceChildren();
+      groups.replaceChildren();
+      groups.classList.remove('is-working');
+      cells = [];
+      let group: HTMLElement | null = null;
+      s.symbols.forEach((sym, i) => {
+        const fresh = s.kind === 'cipher' ? i % GROUP === 0 : sym === ' ';
+        if (!group || fresh) { group = make('span', 'sheet-group'); groups.append(group); }
+        const box = make('span', 'sheet-cell');
+        cells.push(box);
+        if (sym === ' ') return;
+        box.append(make('span', s.heard[i] ? 'c' : 'c is-blank', s.heard[i] ? sym : '-'));
+        if (s.kind === 'cipher') box.append(make('span', 'k', '\u00a0'), make('span', 'm', '\u00a0'), make('span', 't', '\u00a0'));
+        group.append(box);
+      });
+      count();
+    };
+
+    /** Shows the message under a redaction bar, then lifts the bar. */
+    const reveal = (s: Station, text: string) => {
+      if (!out.classList.contains('is-hidden')) return;
+      const bar = make('span', 'redact');
+      bar.append(make('span', '', text || '(nothing but blanks)'));
+      out.replaceChildren(bar);
+      show(out, true);
+      // The button that was pressed is about to go, so hand its focus to the answer.
+      const had = actions.contains(document.activeElement) || document.activeElement === document.body;
+      show(actions, false);
+      if (had) out.focus({ preventScroll: true });
+      setTimeout(() => bar.classList.add('is-lifted'), calm.matches ? 0 : 450);
+      if (s.id === 'guest') {
+        // Another pad gives another message, so leave the door open.
+        show(actions, true);
+        apply.textContent = 'try another pad';
+        return;
+      }
+      saved.read[s.id] = text;
+      save();
+      const was = fifth.hidden;
+      syncFifth();
+      renderLog();
+      if (was && !fifth.hidden) { status.textContent = 'something new on the band'; redraw(); }
+    };
+
+    const readWith = async (s: Station, pad: number[]) => {
+      const run = ++working;
+      const message = decrypt(s.digits, pad);
+      const letters = new Map(decodeLetters(message).map((l) => [l.at, l.ch]));
+      show(out, false);
+      out.replaceChildren();
+      groups.classList.add('is-working');
+      apply.disabled = true;
+      cells.forEach((_, i) => { for (const l of ['k', 'm', 't']) cell(i, l)!.textContent = '\u00a0'; });
+      for (let i = 0; i < s.digits.length; i++) {
+        if (run !== working) return;
+        cell(i, 'k')!.textContent = String(pad[i]);
+        cell(i, 'm')!.textContent = String(message[i]);
+        const ch = letters.get(i);
+        if (ch) cell(i, 't')!.textContent = ch === ' ' ? '\u00a0' : ch;
+        if (!calm.matches) await new Promise((r) => setTimeout(r, 34));
+      }
+      if (run !== working) return;
+      apply.disabled = false;
+      sheetText.textContent = `copied: ${inGroups(s.digits)}. pad: ${inGroups(pad)}. difference: ${inGroups(message)}`;
+      reveal(s, decode(message));
+    };
+
+    const fail = (el: HTMLElement, text: string) => { el.textContent = text; show(el, text !== ''); };
+
+    apply.addEventListener('click', () => {
+      const s = active;
+      if (!s) return;
+      let pad = s.pad;
+      if (s.id === 'guest') {
+        pad = parseDigits(padInput.value);
+        const short = s.digits.length - pad.length;
+        if (short !== 0) { working++; show(out, false); groups.classList.remove('is-working'); }
+        if (pad.length === 0) return fail(sheetError, 'the pad goes in the box above.');
+        if (short !== 0) return fail(sheetError, `that pad is ${Math.abs(short)} ${Math.abs(short) === 1 ? 'digit' : 'digits'} too ${short > 0 ? 'short' : 'long'} for this broadcast.`);
+      }
+      fail(sheetError, '');
+      if (pad) void readWith(s, pad);
+    });
+    skip.addEventListener('click', () => {
+      if (!active) return;
+      active.symbols.forEach((_, i) => mark(active!, i));
+      if (active.kind === 'cipher') apply.focus({ preventScroll: true });
+    });
+
+    // ── Station log ──
+    const log = $('log');
+    const renderLog = () => {
+      log.replaceChildren(...stations.filter((s) => s.id !== 'fifth' || !s.hidden).filter((s) => s.kind !== 'noise' || isFound(s)).map((s) => {
+        const known = isFound(s) || s.id === 'guest';
+        const row = make('li', 'log-row');
+        const at = make('span', 'log-khz');
+        if (known) {
+          const b = make('button', 'log-tune', String(s.khz)) as HTMLButtonElement;
+          b.type = 'button';
+          b.setAttribute('aria-label', `tune to ${s.name}, ${s.khz} kilohertz`);
+          b.addEventListener('click', () => { if (!receiver.on) switchTo(true); tuneTo(s.khz); rx.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); });
+          at.append(b);
+        } else {
+          const bar = make('span', 'redact');
+          bar.append(make('span', '', '0000'));
+          at.setAttribute('aria-label', 'not found yet');
+          at.append(bar);
+        }
+        const name = make('span', 'log-name', s.name);
+        name.append(make('span', 'log-how', s.how));
+        row.append(at, name);
+        const text = saved.read[s.id];
+        if (text) row.append(make('span', 'log-text', text.toLowerCase()));
+        else if (s.kind !== 'noise') row.append(make('span', 'log-text', known ? 'heard, not read yet' : s.id === 'fifth' ? 'came up when you read the last of the four' : 'on the air somewhere'));
+        return row;
+      }));
+      const done = 'fifth' in saved.read;
+      const stamp = $('stamp');
+      if (done && stamp.classList.contains('is-hidden')) { show(stamp, true); stamp.classList.add('stamp--in'); }
+    };
+    renderLog();
+
+    const lockOn = (s: Station | null) => {
+      if (s === locked) return;
+      locked = s;
+      rx.classList.toggle('is-locked', !!s);
+      if (!s) return;
+      if (s.kind !== 'noise') {
+        // First time here: start from the top, so nobody joins half way through.
+        if (!s.heard.some((h, i) => h && s.symbols[i] !== ' ')) { s.epoch = clock() + 0.1; receiver.cut(s); }
+        openSheet(s);
+      }
+      if (s.id !== 'guest' && !isFound(s)) { saved.found.push(s.id); save(); renderLog(); }
+    };
+
+    // ── Main loop ──
+    let copied = clock();
+    let sweepWas = sweepAt(clock());
+    let said = '';
+    const tick = () => {
+      const now = clock();
+      receiver.tick(khz, onAir());
+      const s = nearest(khz);
+      const off = s ? Math.abs(s.khz - khz) : Infinity;
+      if (receiver.on) lockOn(s && off <= LOCK && !drag && !glide ? s : null);
+      else lockOn(null);
+      // A symbol is written down just after it has been sent.
+      if (locked) for (const [x] of soundsBetween(locked, copied - 0.24, now - 0.24)) if (x.mark !== undefined) mark(locked, x.mark);
+      copied = now;
+      const sweep = sweepAt(now);
+      if (sweepWas < khz && sweep >= khz && sweep - sweepWas < 100) receiver.chirp();
+      sweepWas = sweep;
+      const text = !receiver.on ? 'switched off' : locked ? (locked.kind === 'noise' ? `${locked.name}. ${locked.how}` : `copying ${locked.name}`) : off < 9 ? 'something there' : 'static';
+      if (text !== said) { said = text; status.textContent = text; }
+    };
+    setInterval(tick, 90);
+
+    let rowAt = clock();
+    let shown = '';
+    const label = (s: Station) => ({ khz: s.khz, name: s.name });
+    const frame = () => {
+      requestAnimationFrame(frame);
+      const now = clock();
+      if (glide) {
+        const p = Math.min(1, (now - glide.start) / glide.dur);
+        khz = glide.from + (glide.to - glide.from) * (1 - (1 - p) ** 3);
+        if (p === 1) glide = null;
+      }
+      if (receiver.on && !calm.matches) {
+        if (now - rowAt > 1) rowAt = now - ROW_TIME;
+        for (; rowAt + ROW_TIME <= now; rowAt += ROW_TIME) fall.row(rowAt + ROW_TIME, onAir());
+      }
+      fall.draw(khz, stations.filter((s) => !s.hidden && (isFound(s) || s.id === 'guest')).map(label));
+      const s = nearest(khz);
+      const swing = calm.matches ? 1 : s ? fade(s, now) * (soundAt(s, now) ? 1 : 0.55) : 0;
+      const level = s && receiver.on ? strength(khz - s.khz) * swing : 0;
+      const lit = receiver.on ? Math.round(1 + (calm.matches ? 0 : Math.random() * 0.9) + level * 8) : 0;
+      lamps.forEach((l, i) => l.classList.toggle('is-lit', i < lit));
+      const text = String(Math.round(khz));
+      if (text !== shown) {
+        shown = text;
+        freq.textContent = text;
+        tune.setAttribute('aria-valuenow', text);
+        tune.setAttribute('aria-valuetext', `${text} kilohertz`);
+      }
+    };
+    const fit = () => fall.resize();
+    new ResizeObserver(fit).observe(tune);
+    fall.paint();
+    fit();
+    fall.backfill(clock(), onAir());
+    new MutationObserver(() => fall.paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    requestAnimationFrame(frame);
+
+    // ── Send ──
+    const HOME = 'https://justanotherspy.com/numbers/';
+    const base = /(^|\.)justanotherspy\.com$|^localhost$/.test(location.hostname) ? location.href.split('#')[0] : HOME;
+    const sendForm = $<HTMLFormElement>('send');
+    const message = sendForm.querySelector('textarea')!;
+    const counter = $('count');
+    const sendError = $('send-error');
+    const val = (name: string) => root.querySelector<HTMLElement>(`[data-val="${name}"]`)!;
+    let sent: { khz: number; digits: number[]; pad: number[] } | null = null;
+
+    const setCount = () => { counter.textContent = `${message.value.length} / ${message.maxLength}`; };
+    message.addEventListener('input', setCount);
+    setCount();
+
+    const complaint = (text: string, digits: number[]): string => {
+      const { text: clean, dropped } = normalise(text);
+      if (clean === '') return dropped.length ? 'none of that is on the checkerboard.' : 'write something first.';
+      if (dropped.length) return `the checkerboard has no code for ${dropped.slice(0, 6).join(' ')}. take it out or spell it.`;
+      return digits.length > MAX_DIGITS ? 'that is too long to read out. shorten it.' : '';
+    };
+
+    sendForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const digits = encode(message.value, BLOCK);
+      const wrong = complaint(message.value, digits);
+      fail(sendError, wrong);
+      fail($('decoy-error'), '');
+      if (wrong) { show($('sent'), false); message.focus(); return; }
+      const pad = randomPad(digits.length);
+      sent = { khz: freeFrequency(stations), digits: encrypt(digits, pad), pad };
+      val('link').textContent = `${base}#${toFragment(sent)}`;
+      val('pad').textContent = inGroups(pad);
+      show($('decoy-out'), false);
+      show($('sent'), true);
+      $('sent').focus({ preventScroll: true });
+      $('sent').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    });
+
+    const decoyForm = $<HTMLFormElement>('decoy');
+    decoyForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!sent) return;
+      const text = decoyForm.querySelector('input')!.value;
+      const decoy = decoyPad(sent.digits, text);
+      const wrong = complaint(text, []) || (decoy ? '' : 'that is longer than the broadcast. it has to fit inside it.');
+      fail($('decoy-error'), wrong || (decoy!.spare >= BLOCK ? 'this works, but it stops well short of the broadcast, which a real message would not. make it a little longer.' : ''));
+      show($('decoy-out'), !wrong);
+      if (!wrong) { val('decoy').textContent = inGroups(decoy!.pad); $('decoy-out').focus({ preventScroll: true }); }
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const source = val(b.dataset.copy!);
+        try {
+          await navigator.clipboard.writeText(source.textContent ?? '');
+          b.textContent = 'copied';
+        } catch {
+          // No clipboard access: select it, so one long press copies it.
+          const range = document.createRange();
+          range.selectNodeContents(source);
+          getSelection()?.removeAllRanges();
+          getSelection()?.addRange(range);
+          b.textContent = 'selected';
+        }
+        setTimeout(() => { b.textContent = 'copy'; }, 1800);
+      }));
+
+    // ── Receive ──
+    const tuneToGuest = (tx: { khz: number; digits: number[] }, pad = '') => {
+      const old = stations.findIndex((s) => s.id === 'guest');
+      if (old >= 0) stations.splice(old, 1);
+      const clear = tx.khz >= BAND.from && tx.khz <= BAND.to && stations.every((s) => Math.abs(s.khz - tx.khz) > 20);
+      const at = clear ? tx.khz : freeFrequency(stations);
+      const guest = guestStation(at, tx.digits);
+      stations.push(guest);
+      locked = null;
+      padInput.value = pad;
+      apply.textContent = 'use the pad';
+      openSheet(guest);
+      renderLog();
+      redraw();
+      tuneTo(at);
+      rx.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
+    };
+    $('play').addEventListener('click', () => {
+      if (!sent) return;
+      switchTo(true);
+      tuneToGuest(sent, inGroups(sent.pad));
+    });
+    const receiveForm = $<HTMLFormElement>('receive');
+    receiveForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tx = fromFragment(receiveForm.querySelector('input')!.value);
+      fail($('receive-error'), tx ? '' : 'there is no broadcast in that. it should have #tx= in it.');
+      if (!tx) return;
+      switchTo(true);
+      tuneToGuest(tx);
+    });
+    const linkError = $('link-error');
+    const arrive = () => {
+      let hash = location.hash;
+      try { hash = decodeURIComponent(hash); } catch {}
+      const tx = fromFragment(hash);
+      const broken = !tx && /tx\b/.test(hash);
+      fail(linkError, broken ? 'that link is damaged, so there is no broadcast in it. ask for it again.' : '');
+      if (tx) tuneToGuest(tx);
+      else if (broken) rx.scrollIntoView({ block: 'center' });
+    };
+    window.addEventListener('hashchange', arrive);
+    arrive();
+  }
+</script>
